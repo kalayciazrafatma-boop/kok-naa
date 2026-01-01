@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kokina Buketi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            display: block;
+            background: transparent;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="kokinaCanvas" width="500" height="650"></canvas>
+
+    <script>
+        const canvas = document.getElementById('kokinaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function rand(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function seededRandom(seed) {
+            const x = Math.sin(seed) * 10000;
+            return x - Math.floor(x);
+        }
+
+        let animationProgress = 0;
+        let isAnimating = true;
+        const animationDuration = 2000; 
+        let startTime = null;function drawKokinaBouquet(progress = 1) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, w, h);
+
+            const centerX = w / 2;
+            const baseY = h - 40;
+
+            const potWidth = 100;
+            const potHeight = 80;
+            const potRadius = potWidth / 2;
+            const potTopY = baseY - potHeight;
+
+            const potGradient = ctx.createLinearGradient(centerX - potRadius, potTopY, centerX + potRadius, potTopY);
+            potGradient.addColorStop(0, '#8B6F47');
+            potGradient.addColorStop(0.5, '#A0826D');
+            potGradient.addColorStop(1, '#8B6F47');
+            
+            ctx.fillStyle = potGradient;
+            ctx.beginPath();
+            ctx.moveTo(centerX - potRadius, potTopY);
+            ctx.lineTo(centerX - potRadius, baseY);
+            ctx.arc(centerX, baseY, potRadius, Math.PI, 0, false);
+            ctx.lineTo(centerX + potRadius, potTopY);
+            ctx.closePath();
+            ctx.fill();
+
+            const innerGradient = ctx.createLinearGradient(centerX - potRadius + 5, potTopY + 10, centerX + potRadius - 5, potTopY + 10);
+            innerGradient.addColorStop(0, '#6B5639');
+            innerGradient.addColorStop(0.5, '#5C4A37');
+            innerGradient.addColorStop(1, '#6B5639');
+            
+            ctx.fillStyle = innerGradient;
+            ctx.beginPath();
+            ctx.ellipse(centerX, potTopY + potHeight / 2 + 5, potRadius - 5, potHeight / 2 - 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#6B5639';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(centerX, potTopY, potRadius, 6, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.strokeStyle = '#9B7F57';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - potRadius, potTopY);
+            ctx.lineTo(centerX - potRadius, baseY);
+            ctx.stroke();
+            
+            ctx.strokeStyle = '#7A5F3F';
+            ctx.beginPath();
+            ctx.moveTo(centerX + potRadius, potTopY);
+            ctx.lineTo(centerX + potRadius, baseY);
+            ctx.stroke();const stemCount = 7;
+            const stemBaseY = potTopY + 5; 
+            const bouquetHeight = 400;
+
+            for (let s = 0; s < stemCount; s++) {
+                const seed = s * 1000;
+                
+                const stemDelay = seededRandom(seed) * 0.3; 
+                const stemProgress = Math.max(0, Math.min(1, (progress - stemDelay) / (1 - stemDelay)));
+                
+                const angleOffset = (s - (stemCount - 1) / 2) * 0.08;
+                const stemX = centerX + (seededRandom(seed + 1) - 0.5) * 16;
+                const stemLength = bouquetHeight * (0.85 + seededRandom(seed + 2) * 0.15);
+                
+                const stemAngle = -Math.PI / 2 + angleOffset;
+
+                const visibleLength = stemLength * stemProgress;
+                const endX = stemX + Math.cos(stemAngle) * visibleLength;
+                const endY = stemBaseY + Math.sin(stemAngle) * visibleLength;
+                
+                ctx.strokeStyle = '#1f4d1f';
+                ctx.lineWidth = 3 + (seededRandom(seed + 3) - 0.5);
+                ctx.beginPath();
+                ctx.moveTo(stemX, stemBaseY);
+                
+                const controlX = stemX + (endX - stemX) * 0.5 + (seededRandom(seed + 4) - 0.5) * 6;
+                const controlY = stemBaseY + (endY - stemBaseY) * 0.5 + (seededRandom(seed + 5) - 0.5) * 10;
+                
+                ctx.quadraticCurveTo(controlX, controlY, endX, endY);
+                ctx.stroke();
+
+                const points = 12;
+                for (let i = 0; i <= points; i++) {
+                    const t = i / points;
+                    if (t > stemProgress) continue;
+                    const px = stemX + (endX - stemX) * t;
+                    const py = stemBaseY + (endY - stemBaseY) * t;
+
+                    const leafSeed = seed + i * 10;
+                    const leafSide = (i % 2 === 0 ? 1 : -1);
+                    const leafAngle = stemAngle + Math.PI / 2 + leafSide * (0.4 + seededRandom(leafSeed) * 0.4);
+                    const leafSize = 10 + seededRandom(leafSeed + 1) * 6;
+
+                    ctx.fillStyle = '#1c6b1c';
+                    ctx.beginPath();
+                    ctx.ellipse(px, py, leafSize, leafSize * 0.5, leafAngle, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#0d3a0d';
+                    ctx.lineWidth = 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(
+                        px - Math.cos(leafAngle) * leafSize * 0.4,
+                        py - Math.sin(leafAngle) * leafSize * 0.4
+                    );
+                    ctx.lineTo(
+                        px + Math.cos(leafAngle) * leafSize * 0.4,
+                        py + Math.sin(leafAngle) * leafSize * 0.4
+                    );
+                    ctx.stroke();
+                    if (i >= 2 && i <= points && seededRandom(leafSeed + 2) > 0.25) {
+                        const clusterSize = Math.floor(4 + seededRandom(leafSeed + 3) * 4);
+                        const clusterRadius = 18;
+
+                        for (let b = 0; b < clusterSize; b++) {
+                            const berryAngle = (b / clusterSize) * Math.PI * 2;
+                            const berryDist = 4 + seededRandom(leafSeed + 4 + b) * (clusterRadius - 4);
+                            const bx = px + Math.cos(berryAngle) * berryDist;
+                            const by = py + Math.sin(berryAngle) * berryDist;
+
+                            const grad = ctx.createRadialGradient(
+                                bx - 2, by - 2, 0,
+                                bx, by, 6
+                            );
+                            grad.addColorStop(0, '#ff4d4d');
+                            grad.addColorStop(0.6, '#d10000');
+                            grad.addColorStop(1, '#7a0000');
+
+                            ctx.beginPath();
+                            ctx.fillStyle = grad;
+                            ctx.arc(bx, by, 6, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                            ctx.beginPath();
+                            ctx.arc(bx - 2, by - 2, 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+            }
+        }function animate(currentTime) {
+            if (!startTime) startTime = currentTime;
+            const elapsed = currentTime - startTime;
+            
+            if (isAnimating && elapsed < animationDuration) {
+                animationProgress = Math.min(1, elapsed / animationDuration);
+                const eased = 1 - Math.pow(1 - animationProgress, 3);
+                drawKokinaBouquet(eased);
+                requestAnimationFrame(animate);
+            } else {
+                isAnimating = false;
+                drawKokinaBouquet(1);
+            }
+        }
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
